@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WORTALK — Traductor PTT de Mostrador</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons para iconografía limpia -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* Configuración base y prevención de selección táctil en botones PTT */
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #F2F2F7; /* Fondo perlado estilo iOS */
+            color: #1C1C1E;
+            overscroll-behavior-y: contain;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Permitir selección de texto solo en mensajes de chat */
+        .selectable-text {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* Estilo acrílico / gel iOS */
+        .ios-glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        /* Ocultar barra de scroll en selector horizontal de idiomas */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animación de ondas al mantener pulsado PTT */
+        @keyframes pulse-ring-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(227, 6, 19, 0.65); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 18px rgba(227, 6, 19, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(227, 6, 19, 0); }
+        }
+
+        @keyframes pulse-ring-dark {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(28, 28, 30, 0.45); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 18px rgba(28, 28, 30, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(28, 28, 30, 0); }
+        }
+
+        .ptt-active-red {
+            animation: pulse-ring-red 1.3s infinite;
+            background: linear-gradient(145deg, #b8000c, #e30613) !important;
+            transform: scale(0.96);
+        }
+
+        .ptt-active-client {
+            animation: pulse-ring-dark 1.3s infinite;
+            background: linear-gradient(145deg, #111113, #2c2c2e) !important;
+            color: #FFFFFF !important;
+            transform: scale(0.96);
+        }
+
+        /* Rotación 180 grados para modo mostrador cara a cara */
+        .rotate-180-card {
+            transform: rotate(180deg);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .normal-card {
+            transform: rotate(0deg);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <!-- CABECERA CORPORATIVA WORTALK -->
+    <header class="ios-glass border-b border-gray-200/80 px-4 py-3 flex items-center justify-between z-20 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#E30613] flex items-center justify-center text-white shadow-sm">
+                <i class="ph-bold ph-broadcast text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-extrabold tracking-tight leading-none text-gray-900">
+                    WOR<span class="text-[#E30613]">TALK</span>
+                </h1>
+                <p class="text-[11px] font-medium text-gray-500 mt-0.5">Asistente de Mostrador PTT</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <!-- Botón de prueba rápida de altavoz -->
+            <button id="btnTestAudio" title="Probar sonido del altavoz" class="px-2.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 text-xs font-bold flex items-center gap-1 transition">
+                <i class="ph-bold ph-play text-sm text-[#E30613]"></i>
+                <span class="hidden sm:inline">Probar voz</span>
+            </button>
+            <!-- Botón rápido activar/desactivar voz automática -->
+            <button id="btnToggleVoice" title="Voz automática activada" class="p-2.5 rounded-xl bg-red-50 text-[#E30613] hover:bg-red-100 active:scale-95 transition">
+                <i id="iconToggleVoice" class="ph-fill ph-speaker-high text-lg"></i>
+            </button>
+            <!-- Botón limpiar conversación -->
+            <button id="btnClear" title="Limpiar conversación" class="p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-600 transition">
+                <i class="ph-bold ph-trash text-lg"></i>
+            </button>
+            <!-- Botón ajustes -->
+            <button id="btnSettings" title="Configuración" class="p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 transition">
+                <i class="ph-bold ph-gear text-lg"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- BARRA SELECTORA DE IDIOMA DEL CLIENTE (DESPLEGABLE RÁPIDO) -->
+    <section class="bg-white border-b border-gray-200/70 px-4 py-2.5 shrink-0 z-10 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div class="flex items-center justify-between gap-3 max-w-xl mx-auto">
+            <label for="langSelectDropdown" class="text-xs font-bold uppercase tracking-wider text-gray-500 shrink-0 flex items-center gap-1.5">
+                <i class="ph-fill ph-translate text-[#E30613] text-base"></i>
+                <span>Idioma cliente</span>
+            </label>
+            <div class="relative flex-1 max-w-[240px]">
+                <select
+                    id="langSelectDropdown"
+                    aria-label="Seleccionar idioma del cliente"
+                    class="w-full appearance-none bg-gray-100 hover:bg-gray-200/70 text-gray-900 font-bold text-sm rounded-xl pl-3.5 pr-9 py-2 border border-gray-200/80 focus:outline-none focus:border-[#E30613] focus:bg-white transition cursor-pointer"
+                >
+                    <option value="de" selected>🇩🇪 Alemán (DE/CH)</option>
+                    <option value="ar">🇸🇦 Árabe</option>
+                    <option value="zh">🇨🇳 Chino (Mandarín)</option>
+                    <option value="fr">🇫🇷 Francés (FR/CH)</option>
+                    <option value="el">🇬🇷 Griego</option>
+                    <option value="en">🇬🇧 Inglés</option>
+                    <option value="it">🇮🇹 Italiano (IT/CH)</option>
+                    <option value="ja">🇯🇵 Japonés</option>
+                    <option value="no">🇳🇴 Noruego</option>
+                    <option value="pl">🇵🇱 Polaco</option>
+                    <option value="pt">🇵🇹 Portugués</option>
+                    <option value="ru">🇷🇺 Ruso</option>
+                </select>
+                <i class="ph-bold ph-caret-down text-gray-500 text-sm absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- AVISO DE COMPATIBILIDAD / ESTADO EN VIVO -->
+    <div id="statusBanner" class="bg-gray-900 text-white text-xs font-medium px-4 py-2 flex items-center justify-between shrink-0 transition-all">
+        <div class="flex items-center gap-2 truncate">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="statusText" class="truncate">Listo. Mantén pulsado un botón para hablar.</span>
+        </div>
+        <span id="engineBadge" class="text-[10px] uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-md shrink-0 ml-2">Modo Libre</span>
+    </div>
+
+    <!-- ÁREA DE CONVERSACIÓN (HISTORIAL + TARJETA ACTIVA) -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 scroll-smooth">
+        <!-- Mensaje de bienvenida inicial -->
+        <div id="emptyState" class="h-full flex flex-col items-center justify-center text-center px-6 py-8 opacity-80">
+            <div class="w-16 h-16 rounded-3xl bg-white shadow-sm border border-gray-200/70 flex items-center justify-center mb-4 text-[#E30613]">
+                <i class="ph-duotone ph-chats-circle text-3xl"></i>
+            </div>
+            <h2 class="text-base font-bold text-gray-800 mb-1">Comunicación instantánea en tienda</h2>
+            <p class="text-xs text-gray-500 max-w-xs leading-relaxed">
+                Selecciona arriba el idioma del cliente. Mantén pulsado <strong class="text-[#E30613]">TÚ (ES)</strong> para hablarle, o pasa el botón <strong class="text-gray-800">CLIENTE</strong> para escucharle.
+            </p>
+        </div>
+    </main>
+
+    <!-- PANEL INFERIOR PUSH-TO-TALK (ESTILO ZELLO) -->
+    <footer class="ios-glass border-t border-gray-200/90 px-4 pt-3 pb-5 shrink-0 z-20 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+        <!-- Previsualización en tiempo real mientras se dicta -->
+        <div id="liveTranscriptBox" class="hidden mb-3 px-3.5 py-2 rounded-2xl bg-white border border-red-200 shadow-sm flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#E30613] animate-ping shrink-0"></span>
+            <p id="liveTranscriptText" class="text-sm font-medium text-gray-800 truncate italic">Escuchando...</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 max-w-xl mx-auto">
+            <!-- BOTÓN PTT 1: VENDEDOR (ESPAÑOL) -->
+            <button
+                id="btnPttStaff"
+                type="button"
+                oncontextmenu="return false;"
+                class="relative h-24 rounded-3xl bg-[#E30613] text-white shadow-lg shadow-red-600/20 flex flex-col items-center justify-center gap-1 transition-all duration-150 active:scale-95 touch-none border-2 border-red-500/30"
+            >
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-0.5 pointer-events-none">
+                    <i class="ph-fill ph-microphone text-2xl"></i>
+                </div>
+                <span class="text-sm font-extrabold tracking-wide pointer-events-none">TÚ · ESPAÑOL</span>
+                <span class="text-[10px] font-medium text-red-100 pointer-events-none">Mantén para hablar</span>
+            </button>
+
+            <!-- BOTÓN PTT 2: CLIENTE (IDIOMA SELECCIONADO) -->
+            <button
+                id="btnPttClient"
+                type="button"
+                oncontextmenu="return false;"
+                class="relative h-24 rounded-3xl bg-white text-gray-900 shadow-md shadow-gray-300/50 flex flex-col items-center justify-center gap-1 transition-all duration-150 active:scale-95 touch-none border-2 border-gray-200"
+            >
+                <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mb-0.5 pointer-events-none text-gray-800">
+                    <i class="ph-fill ph-user-sound text-2xl"></i>
+                </div>
+                <span id="clientBtnTitle" class="text-sm font-extrabold tracking-wide pointer-events-none">CLIENTE · DE</span>
+                <span id="clientBtnSub" class="text-[10px] font-medium text-gray-500 pointer-events-none">Mantén para escuchar</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODAL DE AJUSTES (API KEY GEMINI OPCIONAL + VOZ AUTOMÁTICA) -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4">
+        <div class="bg-white w-full max-w-md max-h-[88dvh] flex flex-col rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
+            <!-- Cabecera fija del modal -->
+            <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+                <h3 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
+                    <i class="ph-fill ph-sliders text-[#E30613]"></i> Ajustes de WORTALK
+                </h3>
+                <button id="btnCloseSettings" class="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 active:scale-95 transition">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <!-- Contenido con scroll fluido para móvil -->
+            <div class="p-5 space-y-4 overflow-y-auto flex-1">
+                <!-- Toggle lectura automática en voz alta -->
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
+                    <div class="pr-3">
+                        <p class="text-sm font-bold text-gray-800">Reproducir voz automáticamente</p>
+                        <p class="text-xs text-gray-500">Lee en alto la traducción al soltar el botón</p>
+                    </div>
+                    <input type="checkbox" id="chkAutoSpeak" checked class="w-5 h-5 accent-[#E30613] rounded cursor-pointer shrink-0">
+                </div>
+
+                <!-- Selector de voz y ritmo -->
+                <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70 space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="selectVoiceMode" class="block text-sm font-bold text-gray-800">
+                                Motor y selección de voz
+                            </label>
+                            <button type="button" id="btnPreviewVoice" class="text-xs font-bold text-[#E30613] bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg flex items-center gap-1 active:scale-95 transition shrink-0">
+                                <i class="ph-fill ph-speaker-high"></i> Probar
+                            </button>
+                        </div>
+                        <select id="selectVoiceMode" class="w-full px-3 py-2.5 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-[#E30613] text-gray-800">
+                            <option value="auto">Voz del dispositivo (Con respaldo en red)</option>
+                            <option value="network">Voz estándar en red (Siempre igual y rápida)</option>
+                        </select>
+                    </div>
+
+                    <!-- Perfil de voz (Masculino / Femenino / Timbre) -->
+                    <div>
+                        <label for="selectVoicePitch" class="block text-xs font-semibold text-gray-600 mb-1">
+                            Perfil y timbre de voz (Masculino / Femenino)
+                        </label>
+                        <select id="selectVoicePitch" class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-[#E30613] text-gray-700">
+                            <option value="0.78">Masculino profundo (Grave · 0.78)</option>
+                            <option value="0.88">Masculino natural (Barítono · 0.88)</option>
+                            <option value="1.0" selected>Natural estándar (Neutro · 1.00)</option>
+                            <option value="1.10">Femenino natural (Claro · 1.10)</option>
+                            <option value="1.20">Femenino agudo (Brillante · 1.20)</option>
+                        </select>
+                    </div>
+
+                    <!-- Selector de voz local específica del dispositivo -->
+                    <div id="localVoiceWrapper">
+                        <label for="selectLocalVoice" class="block text-xs font-semibold text-gray-600 mb-1">
+                            Voz específica instalada en tu dispositivo
+                        </label>
+                        <select id="selectLocalVoice" class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-[#E30613] text-gray-700">
+                            <option value="">Automática según el idioma seleccionado</option>
+                        </select>
+                    </div>
+
+                    <!-- Velocidad de lectura -->
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-gray-600 mb-1">
+                            <span>Velocidad al hablar</span>
+                            <span id="rateLabel" class="text-[#E30613] font-bold">Normal (0.95x)</span>
+                        </div>
+                        <input type="range" id="rangeSpeechRate" min="0.7" max="1.25" step="0.05" value="0.95" class="w-full accent-[#E30613] cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Campo opcional Gemini API Key -->
+                <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70">
+                    <label for="inputApiKey" class="block text-sm font-bold text-gray-800 mb-1">
+                        Clave API Gemini <span class="text-xs font-normal text-gray-400">(Opcional)</span>
+                    </label>
+                    <p class="text-xs text-gray-500 mb-2.5 leading-relaxed">
+                        Sin clave funciona en modo gratuito estándar. Si añades tu clave de Google AI Studio, las traducciones técnicas de tienda serán aún más rápidas y precisas.
+                    </p>
+                    <input
+                        type="password"
+                        id="inputApiKey"
+                        placeholder="AIzaSy..."
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-[#E30613] selectable-text"
+                    >
+                </div>
+            </div>
+
+            <!-- Pie fijo del modal con botón guardar siempre visible -->
+            <div class="px-5 py-3.5 border-t border-gray-100 bg-white shrink-0">
+                <button id="btnSaveSettings" class="w-full py-3 rounded-2xl bg-[#E30613] text-white font-bold text-sm shadow-md shadow-red-600/20 active:scale-98 transition">
+                    Guardar configuración
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST / MENSAJE FLOTANTE (NUNCA ALERT) -->
+    <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toastContent" class="bg-gray-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <i class="ph-fill ph-info text-[#E30613]"></i>
+            <span id="toastMessage">Mensaje</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * WORTALK - Prototipo Completo
+         * Arquitectura client-side PTT (Push-to-Talk) con pre-traducción en vivo de baja latencia.
+         */
+
+        // 1. CATÁLOGO DE IDIOMAS DE LA TIENDA (ORDEN ALFABÉTICO)
+        const STORE_LANGUAGES = [
+            { id: 'de', name: 'Alemán (DE/CH)', short: 'DE', flag: '🇩🇪', speechCode: 'de-DE', transCode: 'de', dir: 'ltr' },
+            { id: 'ar', name: 'Árabe', short: 'AR', flag: '🇸🇦', speechCode: 'ar-SA', transCode: 'ar', dir: 'rtl' },
+            { id: 'zh', name: 'Chino (Mandarín)', short: 'ZH', flag: '🇨🇳', speechCode: 'zh-CN', transCode: 'zh-CN', dir: 'ltr' },
+            { id: 'fr', name: 'Francés (FR/CH)', short: 'FR', flag: '🇫🇷', speechCode: 'fr-FR', transCode: 'fr', dir: 'ltr' },
+            { id: 'el', name: 'Griego', short: 'EL', flag: '🇬🇷', speechCode: 'el-GR', transCode: 'el', dir: 'ltr' },
+            { id: 'en', name: 'Inglés', short: 'EN', flag: '🇬🇧', speechCode: 'en-GB', transCode: 'en', dir: 'ltr' },
+            { id: 'it', name: 'Italiano (IT/CH)', short: 'IT', flag: '🇮🇹', speechCode: 'it-IT', transCode: 'it', dir: 'ltr' },
+            { id: 'ja', name: 'Japonés', short: 'JA', flag: '🇯🇵', speechCode: 'ja-JP', transCode: 'ja', dir: 'ltr' },
+            { id: 'no', name: 'Noruego', short: 'NO', flag: '🇳🇴', speechCode: 'nb-NO', transCode: 'no', dir: 'ltr' },
+            { id: 'pl', name: 'Polaco', short: 'PL', flag: '🇵🇱', speechCode: 'pl-PL', transCode: 'pl', dir: 'ltr' },
+            { id: 'pt', name: 'Portugués', short: 'PT', flag: '🇵🇹', speechCode: 'pt-PT', transCode: 'pt', dir: 'ltr' },
+            { id: 'ru', name: 'Ruso', short: 'RU', flag: '🇷🇺', speechCode: 'ru-RU', transCode: 'ru', dir: 'ltr' }
+        ];
+
+        // 2. ESTADO DE LA APLICACIÓN
+        const state = {
+            selectedLang: STORE_LANGUAGES[0],
+            isRecording: false,
+            activeSpeaker: null, // 'staff' | 'client'
+            finalTranscript: '',
+            interimTranscript: '',
+            stopTimeout: null,
+            recognition: null,
+            // Caché especulativa para traducción instantánea mientras hablas
+            preTransTimer: null,
+            preTransKey: '',
+            preTransResult: '',
+            preTransPromise: null,
+            autoSpeak: localStorage.getItem('wortalk_autospeak') !== 'false',
+            voiceMode: localStorage.getItem('wortalk_voicemode') === 'network' ? 'network' : 'auto',
+            preferredVoiceURI: localStorage.getItem('wortalk_voice_uri') || '',
+            speechPitch: parseFloat(localStorage.getItem('wortalk_speech_pitch')) || 1.0,
+            speechRate: parseFloat(localStorage.getItem('wortalk_speech_rate')) || 0.95,
+            geminiApiKey: localStorage.getItem('wortalk_gemini_key') || '',
+            currentAudio: null
+        };
+
+        // 3. REFERENCIAS AL DOM
+        const dom = {
+            langSelectDropdown: document.getElementById('langSelectDropdown'),
+            clientBtnTitle: document.getElementById('clientBtnTitle'),
+            clientBtnSub: document.getElementById('clientBtnSub'),
+            btnPttStaff: document.getElementById('btnPttStaff'),
+            btnPttClient: document.getElementById('btnPttClient'),
+            chatContainer: document.getElementById('chatContainer'),
+            emptyState: document.getElementById('emptyState'),
+            liveTranscriptBox: document.getElementById('liveTranscriptBox'),
+            liveTranscriptText: document.getElementById('liveTranscriptText'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            engineBadge: document.getElementById('engineBadge'),
+            btnTestAudio: document.getElementById('btnTestAudio'),
+            btnToggleVoice: document.getElementById('btnToggleVoice'),
+            iconToggleVoice: document.getElementById('iconToggleVoice'),
+            btnClear: document.getElementById('btnClear'),
+            btnSettings: document.getElementById('btnSettings'),
+            settingsModal: document.getElementById('settingsModal'),
+            btnCloseSettings: document.getElementById('btnCloseSettings'),
+            btnSaveSettings: document.getElementById('btnSaveSettings'),
+            chkAutoSpeak: document.getElementById('chkAutoSpeak'),
+            selectVoiceMode: document.getElementById('selectVoiceMode'),
+            localVoiceWrapper: document.getElementById('localVoiceWrapper'),
+            selectLocalVoice: document.getElementById('selectLocalVoice'),
+            selectVoicePitch: document.getElementById('selectVoicePitch'),
+            btnPreviewVoice: document.getElementById('btnPreviewVoice'),
+            rangeSpeechRate: document.getElementById('rangeSpeechRate'),
+            rateLabel: document.getElementById('rateLabel'),
+            inputApiKey: document.getElementById('inputApiKey'),
+            toastBox: document.getElementById('toastBox'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        // 4. UTILIDADES DE INTERFAZ Y FEEDBACK
+        function showToast(msg, duration = 2200) {
+            if (!dom.toastMessage || !dom.toastBox) return;
+            dom.toastMessage.textContent = msg;
+            dom.toastBox.classList.remove('opacity-0');
+            dom.toastBox.classList.add('opacity-100');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                dom.toastBox.classList.remove('opacity-100');
+                dom.toastBox.classList.add('opacity-0');
+            }, duration);
+        }
+
+        function setStatus(text, colorClass = 'bg-emerald-400') {
+            if (dom.statusText) dom.statusText.textContent = text;
+            if (dom.statusDot) dom.statusDot.className = `w-2 h-2 rounded-full ${colorClass} shrink-0`;
+        }
+
+        function updateEngineBadge() {
+            if (!dom.engineBadge) return;
+            if (state.geminiApiKey && state.geminiApiKey.trim().length > 10) {
+                dom.engineBadge.textContent = 'Gemini AI';
+                dom.engineBadge.className = 'text-[10px] uppercase tracking-wider bg-[#E30613] text-white font-bold px-2 py-0.5 rounded-md shrink-0 ml-2';
+            } else {
+                dom.engineBadge.textContent = 'Modo Libre';
+                dom.engineBadge.className = 'text-[10px] uppercase tracking-wider bg-white/15 text-white px-2 py-0.5 rounded-md shrink-0 ml-2';
+            }
+        }
+
+        function updateVoiceToggleUI() {
+            if (!dom.btnToggleVoice || !dom.iconToggleVoice) return;
+            if (state.autoSpeak) {
+                dom.btnToggleVoice.className = 'p-2.5 rounded-xl bg-red-50 text-[#E30613] hover:bg-red-100 active:scale-95 transition';
+                dom.btnToggleVoice.title = 'Voz automática activada';
+                dom.iconToggleVoice.className = 'ph-fill ph-speaker-high text-lg';
+            } else {
+                dom.btnToggleVoice.className = 'p-2.5 rounded-xl bg-gray-100 text-gray-400 hover:bg-gray-200 active:scale-95 transition';
+                dom.btnToggleVoice.title = 'Voz automática silenciada';
+                dom.iconToggleVoice.className = 'ph-bold ph-speaker-slash text-lg';
+            }
+        }
+
+        function triggerHaptic(ms = 15) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(ms); } catch (e) {}
+            }
+        }
+
+        function updateClientLanguageUI() {
+            const lang = state.selectedLang;
+            if (dom.clientBtnTitle) {
+                dom.clientBtnTitle.textContent = `CLIENTE · ${lang.short}`;
+            }
+            if (dom.clientBtnSub) {
+                dom.clientBtnSub.textContent = `Hablar en ${lang.name.split(' ')[0]}`;
+            }
+            if (dom.langSelectDropdown && dom.langSelectDropdown.value !== lang.id) {
+                dom.langSelectDropdown.value = lang.id;
+            }
+        }
+
+        // 5. MOTOR DE VOZ INSTANTÁNEO (DISPOSITIVO + ESTÁNDAR EN RED CON PERFIL MASCULINO/FEMENINO)
+        function populateLocalVoiceDropdown() {
+            if (!dom.selectLocalVoice || !('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            const currentVal = state.preferredVoiceURI;
+            dom.selectLocalVoice.innerHTML = '<option value="">Automática según el idioma seleccionado</option>';
+
+            if (!voices || voices.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Tu navegador solo expone la voz por defecto';
+                dom.selectLocalVoice.appendChild(opt);
+                return;
+            }
+
+            const sortedVoices = [...voices].sort((a, b) => {
+                const langCmp = a.lang.localeCompare(b.lang);
+                return langCmp !== 0 ? langCmp : a.name.localeCompare(b.name);
+            });
+
+            sortedVoices.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.voiceURI;
+                opt.textContent = `${v.name} (${v.lang})${v.localService ? '' : ' · Red'}`;
+                if (v.voiceURI === currentVal) opt.selected = true;
+                dom.selectLocalVoice.appendChild(opt);
+            });
+        }
+
+        function syncVoiceSettingsVisibility() {
+            if (!dom.selectVoiceMode) return;
+            const mode = dom.selectVoiceMode.value;
+            if (dom.localVoiceWrapper) {
+                dom.localVoiceWrapper.classList.toggle('hidden', mode !== 'auto');
+            }
+        }
+
+        function stopCurrentAudio() {
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            if (state.currentAudio) {
+                try {
+                    state.currentAudio.pause();
+                    state.currentAudio.src = '';
+                } catch (e) {}
+                state.currentAudio = null;
+            }
+        }
+
+        function speakWithNetworkFallback(text, langCode) {
+            try {
+                const shortLang = (langCode || 'es').split('-')[0];
+                const encoded = encodeURIComponent(text.slice(0, 200));
+                const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${shortLang}&q=${encoded}`;
+                const audio = new Audio(url);
+                const pitch = state.speechPitch || 1.0;
+                const rate = state.speechRate || 0.95;
+
+                // Aplicamos también el timbre masculino/femenino al audio de red
+                if (pitch !== 1.0 && 'preservesPitch' in audio) {
+                    audio.preservesPitch = false;
+                    audio.playbackRate = Math.max(0.75, Math.min(1.3, rate * pitch));
+                } else {
+                    audio.playbackRate = rate;
+                }
+
+                state.currentAudio = audio;
+                audio.play().catch(() => {
+                    showToast('Sube el volumen multimedia del móvil para oír la voz');
+                });
+            } catch (e) {
+                showToast('No se pudo reproducir el audio en este navegador');
+            }
+        }
+
+        function speakText(text, langCode) {
+            if (!text) return;
+            stopCurrentAudio();
+
+            // Modo voz estándar en red (rápida y consistente)
+            if (state.voiceMode === 'network') {
+                speakWithNetworkFallback(text, langCode);
+                return;
+            }
+
+            // Modo voz del dispositivo + respaldo automático
+            if (!('speechSynthesis' in window)) {
+                speakWithNetworkFallback(text, langCode);
+                return;
+            }
+
+            const voices = window.speechSynthesis.getVoices();
+            const prefix = (langCode || 'es').split('-')[0].toLowerCase();
+            let chosenVoice = null;
+
+            if (state.preferredVoiceURI) {
+                chosenVoice = voices.find(v => v.voiceURI === state.preferredVoiceURI) || null;
+            }
+            if (!chosenVoice) {
+                const langVoices = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+                // Si se eligió perfil masculino, priorizamos voces masculinas del sistema si existen
+                if (state.speechPitch < 0.95 && langVoices.length > 1) {
+                    chosenVoice = langVoices.find(v => /male|hombre|jorge|pablo|diego|carlos|stefan|thomas|pierre|marco|luca|david|daniel|alex/i.test(v.name)) || null;
+                }
+                if (!chosenVoice) {
+                    chosenVoice = voices.find(v => v.lang.toLowerCase() === langCode.toLowerCase()) ||
+                                  langVoices[0] ||
+                                  null;
+                }
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = langCode;
+            utterance.rate = state.speechRate;
+            utterance.pitch = state.speechPitch || 1.0;
+            if (chosenVoice) {
+                utterance.voice = chosenVoice;
+            }
+
+            let started = false;
+            utterance.onstart = () => { started = true; };
+            utterance.onerror = () => {
+                if (!started) speakWithNetworkFallback(text, langCode);
+            };
+
+            try {
+                window.speechSynthesis.resume();
+                window.speechSynthesis.speak(utterance);
+                setTimeout(() => {
+                    if (!started && !window.speechSynthesis.speaking) {
+                        speakWithNetworkFallback(text, langCode);
+                    }
+                }, 400);
+            } catch (e) {
+                speakWithNetworkFallback(text, langCode);
+            }
+        }
+
+        // 6. MOTOR DE TRADUCCIÓN ULTRARRÁPIDO (GEMINI AI + MODO LIBRE + PRE-TRADUCCIÓN)
+        async function translateText(text, sourceLang, targetLang) {
+            const cleanText = text.trim();
+            if (!cleanText) return '';
+
+            // A. Si el usuario configuró su API Key de Gemini en Ajustes
+            const apiKey = state.geminiApiKey.trim();
+            if (apiKey && apiKey.length > 10) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const systemPrompt = `Traduce inmediatamente de "${sourceLang}" a "${targetLang}" en contexto de tienda física. Responde SOLO con la traducción exacta y natural, sin notas.`;
+                    const payload = {
+                        contents: [{ parts: [{ text: cleanText }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        generationConfig: {
+                            temperature: 0.1,
+                            thinkingConfig: { thinkingBudget: 0 }
+                        }
+                    };
+
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        const translated = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                        if (translated) return translated;
+                    }
+                } catch (e) {
+                    // Fallback silencioso al traductor libre
+                }
+            }
+
+            // B. Modo Libre gratuito (sin API Key)
+            try {
+                const sl = sourceLang.split('-')[0];
+                const tl = targetLang === 'zh-CN' ? 'zh-CN' : targetLang.split('-')[0];
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(cleanText)}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Error de red');
+                const data = await res.json();
+                if (Array.isArray(data) && Array.isArray(data[0])) {
+                    return data[0].map(item => item[0]).join('');
+                }
+            } catch (e) {
+                showToast('Error de conexión al traducir. Revisa tu internet.');
+            }
+            return cleanText;
+        }
+
+        // Pre-traducción especulativa mientras el usuario sigue hablando
+        function scheduleSpeculativeTranslation(liveText) {
+            const clean = liveText.trim();
+            if (!clean || !state.isRecording || !state.activeSpeaker) return;
+
+            const speaker = state.activeSpeaker;
+            const langObj = state.selectedLang;
+            const sourceCode = speaker === 'staff' ? 'es' : langObj.transCode;
+            const targetCode = speaker === 'staff' ? langObj.transCode : 'es';
+            const cacheKey = `${sourceCode}|${targetCode}|${clean}`;
+
+            if (cacheKey === state.preTransKey) return;
+
+            clearTimeout(state.preTransTimer);
+            state.preTransTimer = setTimeout(() => {
+                if (!state.isRecording) return;
+                state.preTransKey = cacheKey;
+                state.preTransResult = '';
+                state.preTransPromise = translateText(clean, sourceCode, targetCode).then(res => {
+                    if (state.preTransKey === cacheKey) {
+                        state.preTransResult = res;
+                    }
+                    return res;
+                });
+            }, 260);
+        }
+
+        // 7. GESTIÓN DE BURBUJAS DE CONVERSACIÓN EN PANTALLA
+        function checkEmptyState() {
+            if (!dom.chatContainer || !dom.emptyState) return;
+            const cards = dom.chatContainer.querySelectorAll('.chat-card');
+            dom.emptyState.classList.toggle('hidden', cards.length > 0);
+        }
+
+        function addMessageBubble({ speaker, originalText, translatedText, targetLangObj }) {
+            if (!dom.chatContainer) return;
+            if (dom.emptyState) dom.emptyState.classList.add('hidden');
+
+            const isStaff = speaker === 'staff';
+            const speakLangCode = isStaff ? targetLangObj.speechCode : 'es-ES';
+            const textDir = isStaff ? targetLangObj.dir : 'ltr';
+            const badgeText = isStaff
+                ? `TÚ (ES) → ${targetLangObj.flag} ${targetLangObj.name.split(' ')[0].toUpperCase()}`
+                : `${targetLangObj.flag} ${targetLangObj.name.split(' ')[0].toUpperCase()} → TÚ (ES)`;
+
+            const card = document.createElement('article');
+            card.className = `chat-card normal-card relative rounded-3xl p-4 shadow-sm border transition-all ${
+                isStaff
+                    ? 'bg-white border-red-200/80 ml-3'
+                    : 'bg-gray-900 text-white border-gray-800 mr-3'
+            }`;
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2 pr-7">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                        isStaff ? 'bg-red-50 text-[#E30613]' : 'bg-white/15 text-gray-200'
+                    }">
+                        ${badgeText}
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" class="btn-card-speak p-2 rounded-xl ${
+                            isStaff ? 'bg-gray-100 hover:bg-gray-200 text-gray-700' : 'bg-white/10 hover:bg-white/20 text-white'
+                        } active:scale-95 transition" title="Repetir audio">
+                            <i class="ph-fill ph-speaker-high text-base"></i>
+                        </button>
+                        <button type="button" class="btn-card-flip p-2 rounded-xl ${
+                            isStaff ? 'bg-gray-100 hover:bg-gray-200 text-gray-700' : 'bg-white/10 hover:bg-white/20 text-white'
+                        } active:scale-95 transition" title="Girar 180° para mostrar al cliente">
+                            <i class="ph-bold ph-arrows-clockwise text-base"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Botón X para eliminar burbuja mal reconocida -->
+                <button type="button" class="btn-card-delete absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center ${
+                    isStaff ? 'bg-gray-100 hover:bg-red-100 text-gray-400 hover:text-[#E30613]' : 'bg-white/10 hover:bg-red-500/30 text-gray-400 hover:text-white'
+                } active:scale-90 transition" title="Borrar mensaje">
+                    <i class="ph-bold ph-x text-xs"></i>
+                </button>
+
+                <p dir="${textDir}" class="selectable-text text-lg sm:text-xl font-extrabold leading-snug mb-1.5 ${
+                    isStaff ? 'text-gray-900' : 'text-white'
+                }">
+                    ${escapeHtml(translatedText)}
+                </p>
+
+                <p class="selectable-text text-xs leading-relaxed ${
+                    isStaff ? 'text-gray-400' : 'text-gray-400'
+                }">
+                    “${escapeHtml(originalText)}”
+                </p>
+            `;
+
+            const btnSpeak = card.querySelector('.btn-card-speak');
+            btnSpeak.addEventListener('click', () => {
+                triggerHaptic(15);
+                speakText(translatedText, speakLangCode);
+            });
+
+            const btnFlip = card.querySelector('.btn-card-flip');
+            btnFlip.addEventListener('click', () => {
+                triggerHaptic(15);
+                card.classList.toggle('rotate-180-card');
+                card.classList.toggle('normal-card');
+            });
+
+            const btnDelete = card.querySelector('.btn-card-delete');
+            btnDelete.addEventListener('click', () => {
+                triggerHaptic(15);
+                card.remove();
+                checkEmptyState();
+            });
+
+            dom.chatContainer.appendChild(card);
+            dom.chatContainer.scrollTop = dom.chatContainer.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // 8. RECONOCIMIENTO DE VOZ PUSH-TO-TALK (WALKIE-TALKIE)
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                setStatus('Tu navegador no soporta dictado por voz. Usa Chrome o Safari.', 'bg-amber-400');
+                return null;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        state.finalTranscript += transcript + ' ';
+                    } else {
+                        interim += transcript;
+                    }
+                }
+                state.interimTranscript = interim;
+                const preview = (state.finalTranscript + state.interimTranscript).trim();
+                if (dom.liveTranscriptText) {
+                    dom.liveTranscriptText.textContent = preview || 'Escuchando...';
+                }
+                if (preview) {
+                    scheduleSpeculativeTranslation(preview);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error === 'not-allowed') {
+                    showToast('Permiso de micrófono denegado. Actívalo en el navegador.');
+                    setStatus('Micrófono bloqueado en el navegador', 'bg-red-500');
+                } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    showToast(`Aviso de micrófono: ${event.error}`);
+                }
+            };
+
+            recognition.onend = () => {
+                if (state.isRecording) {
+                    try { recognition.start(); } catch (e) {}
+                }
+            };
+
+            return recognition;
+        }
+
+        function startPTT(speaker) {
+            if (state.isRecording) return;
+            clearTimeout(state.stopTimeout);
+            clearTimeout(state.preTransTimer);
+            stopCurrentAudio();
+
+            if (!state.recognition) {
+                state.recognition = initSpeechRecognition();
+            }
+            if (!state.recognition) {
+                showToast('Dictado por voz no disponible en este navegador');
+                return;
+            }
+
+            state.isRecording = true;
+            state.activeSpeaker = speaker;
+            state.finalTranscript = '';
+            state.interimTranscript = '';
+            state.preTransKey = '';
+            state.preTransResult = '';
+            state.preTransPromise = null;
+
+            const langCode = speaker === 'staff' ? 'es-ES' : state.selectedLang.speechCode;
+            state.recognition.lang = langCode;
+
+            triggerHaptic(25);
+
+            if (speaker === 'staff') {
+                dom.btnPttStaff.classList.add('ptt-active-red');
+                setStatus('Hablando tú en Español... suelta al terminar', 'bg-[#E30613]');
+            } else {
+                dom.btnPttClient.classList.add('ptt-active-client');
+                setStatus(`Escuchando cliente (${state.selectedLang.name})... suelta al terminar`, 'bg-amber-400');
+            }
+
+            if (dom.liveTranscriptBox && dom.liveTranscriptText) {
+                dom.liveTranscriptText.textContent = 'Escuchando...';
+                dom.liveTranscriptBox.classList.remove('hidden');
+            }
+
+            try {
+                state.recognition.start();
+            } catch (e) {
+                try {
+                    state.recognition.stop();
+                    setTimeout(() => state.recognition.start(), 50);
+                } catch (err) {}
+            }
+        }
+
+        function stopPTT() {
+            if (!state.isRecording) return;
+
+            const speaker = state.activeSpeaker;
+            const currentLangObj = state.selectedLang;
+
+            dom.btnPttStaff.classList.remove('ptt-active-red');
+            dom.btnPttClient.classList.remove('ptt-active-client');
+            setStatus('Traduciendo...', 'bg-amber-400');
+            triggerHaptic(15);
+
+            // Margen ágil de 150 ms para cerrar la última palabra sin demora
+            state.stopTimeout = setTimeout(async () => {
+                state.isRecording = false;
+                state.activeSpeaker = null;
+                clearTimeout(state.preTransTimer);
+
+                if (state.recognition) {
+                    try { state.recognition.stop(); } catch (e) {}
+                }
+
+                if (dom.liveTranscriptBox) {
+                    dom.liveTranscriptBox.classList.add('hidden');
+                }
+
+                const spokenText = (state.finalTranscript + ' ' + state.interimTranscript).trim();
+                if (!spokenText) {
+                    setStatus('Listo. Mantén pulsado un botón para hablar.', 'bg-emerald-400');
+                    return;
+                }
+
+                const sourceCode = speaker === 'staff' ? 'es' : currentLangObj.transCode;
+                const targetCode = speaker === 'staff' ? currentLangObj.transCode : 'es';
+                const speakLang = speaker === 'staff' ? currentLangObj.speechCode : 'es-ES';
+                const expectedKey = `${sourceCode}|${targetCode}|${spokenText}`;
+
+                let translated = '';
+                // Si ya tenemos la pre-traducción lista o en curso para exactamente esta frase, la aprovechamos al instante
+                if (state.preTransKey === expectedKey) {
+                    if (state.preTransResult) {
+                        translated = state.preTransResult;
+                    } else if (state.preTransPromise) {
+                        translated = await state.preTransPromise;
+                    }
+                }
+
+                if (!translated) {
+                    translated = await translateText(spokenText, sourceCode, targetCode);
+                }
+
+                addMessageBubble({
+                    speaker,
+                    originalText: spokenText,
+                    translatedText: translated,
+                    targetLangObj: currentLangObj
+                });
+
+                setStatus('Listo. Mantén pulsado un botón para hablar.', 'bg-emerald-400');
+
+                if (state.autoSpeak && translated) {
+                    setTimeout(() => {
+                        speakText(translated, speakLang);
+                    }, 80);
+                }
+            }, 150);
+        }
+
+        function bindPTTButton(buttonEl, speaker) {
+            if (!buttonEl) return;
+
+            buttonEl.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                if (buttonEl.setPointerCapture && e.pointerId !== undefined) {
+                    try { buttonEl.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+                startPTT(speaker);
+            });
+
+            const handleRelease = (e) => {
+                if (e) e.preventDefault();
+                stopPTT();
+            };
+
+            buttonEl.addEventListener('pointerup', handleRelease);
+            buttonEl.addEventListener('pointercancel', handleRelease);
+        }
+
+        // 9. EVENTOS DE CONTROLES Y AJUSTES
+        function bindUIEvents() {
+            if (dom.langSelectDropdown) {
+                dom.langSelectDropdown.addEventListener('change', (e) => {
+                    const found = STORE_LANGUAGES.find(l => l.id === e.target.value);
+                    if (found) {
+                        state.selectedLang = found;
+                        updateClientLanguageUI();
+                        triggerHaptic(15);
+                        showToast(`Idioma cliente: ${found.flag} ${found.name}`);
+                    }
+                });
+            }
+
+            bindPTTButton(dom.btnPttStaff, 'staff');
+            bindPTTButton(dom.btnPttClient, 'client');
+
+            if (dom.btnTestAudio) {
+                dom.btnTestAudio.addEventListener('click', () => {
+                    triggerHaptic(15);
+                    const samples = {
+                        de: 'Hallo, willkommen bei Worten. Wie kann ich Ihnen helfen?',
+                        ar: 'مرحباً، أهلاً بكم في وورتن. كيف يمكنني مساعدتك؟',
+                        zh: '您好，欢迎光临。请问有什么可以帮您？',
+                        fr: 'Bonjour, bienvenue chez Worten. Comment puis-je vous aider ?',
+                        el: 'Γεια σας, καλώς ήρθατε. Πώς μπορώ να σας βοηθήσω;',
+                        en: 'Hello, welcome to Worten. How can I help you today?',
+                        it: 'Buongiorno, benvenuti da Worten. Come posso aiutarla?',
+                        ja: 'いらっしゃいませ。何かお手伝いできますか？',
+                        no: 'Hei, velkommen til Worten. Hvordan kan jeg hjelpe deg?',
+                        pl: 'Dzień dobry, witamy w Worten. W czym mogę pomóc?',
+                        pt: 'Olá, bem-vindo à Worten. Como posso ajudar?',
+                        ru: 'Здравствуйте, добро пожаловать. Чем я могу вам помочь?'
+                    };
+                    const lang = state.selectedLang;
+                    speakText(samples[lang.id] || samples.en, lang.speechCode);
+                    showToast(`Probando audio en ${lang.name}...`);
+                });
+            }
+
+            if (dom.btnToggleVoice) {
+                dom.btnToggleVoice.addEventListener('click', () => {
+                    triggerHaptic(15);
+                    state.autoSpeak = !state.autoSpeak;
+                    localStorage.setItem('wortalk_autospeak', state.autoSpeak);
+                    updateVoiceToggleUI();
+                    if (!state.autoSpeak) stopCurrentAudio();
+                    showToast(state.autoSpeak ? 'Voz automática activada' : 'Voz automática silenciada');
+                });
+            }
+
+            if (dom.btnClear) {
+                dom.btnClear.addEventListener('click', () => {
+                    triggerHaptic(20);
+                    stopCurrentAudio();
+                    const cards = dom.chatContainer.querySelectorAll('.chat-card');
+                    cards.forEach(c => c.remove());
+                    checkEmptyState();
+                    showToast('Conversación limpiada');
+                });
+            }
+
+            if (dom.btnSettings) {
+                dom.btnSettings.addEventListener('click', () => {
+                    triggerHaptic(15);
+                    dom.chkAutoSpeak.checked = state.autoSpeak;
+                    dom.selectVoiceMode.value = state.voiceMode;
+                    if (dom.selectVoicePitch) dom.selectVoicePitch.value = String(state.speechPitch);
+                    dom.rangeSpeechRate.value = state.speechRate;
+                    dom.rateLabel.textContent = `Velocidad (${state.speechRate.toFixed(2)}x)`;
+                    dom.inputApiKey.value = state.geminiApiKey;
+                    populateLocalVoiceDropdown();
+                    syncVoiceSettingsVisibility();
+                    dom.settingsModal.classList.remove('hidden');
+                });
+            }
+
+            if (dom.btnCloseSettings) {
+                dom.btnCloseSettings.addEventListener('click', () => {
+                    dom.settingsModal.classList.add('hidden');
+                });
+            }
+
+            if (dom.settingsModal) {
+                dom.settingsModal.addEventListener('click', (e) => {
+                    if (e.target === dom.settingsModal) {
+                        dom.settingsModal.classList.add('hidden');
+                    }
+                });
+            }
+
+            if (dom.selectVoiceMode) {
+                dom.selectVoiceMode.addEventListener('change', syncVoiceSettingsVisibility);
+            }
+
+            if (dom.rangeSpeechRate) {
+                dom.rangeSpeechRate.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    dom.rateLabel.textContent = `Velocidad (${val.toFixed(2)}x)`;
+                });
+            }
+
+            if (dom.btnPreviewVoice) {
+                dom.btnPreviewVoice.addEventListener('click', () => {
+                    triggerHaptic(15);
+                    const prevMode = state.voiceMode;
+                    const prevURI = state.preferredVoiceURI;
+                    const prevPitch = state.speechPitch;
+                    const prevRate = state.speechRate;
+
+                    state.voiceMode = dom.selectVoiceMode.value;
+                    state.preferredVoiceURI = dom.selectLocalVoice.value;
+                    if (dom.selectVoicePitch) state.speechPitch = parseFloat(dom.selectVoicePitch.value);
+                    state.speechRate = parseFloat(dom.rangeSpeechRate.value);
+
+                    const samples = {
+                        de: 'Guten Tag! Wie kann ich Ihnen heute helfen?',
+                        ar: 'مرحباً! كيف يمكنني مساعدتك اليوم؟',
+                        zh: '您好！今天有什么可以帮您？',
+                        fr: 'Bonjour ! Comment puis-je vous aider aujourd’hui ?',
+                        el: 'Γεια σας! Πώς μπορώ να σας βοηθήσω σήμερα;',
+                        en: 'Hello! How can I help you in the store today?',
+                        it: 'Buongiorno! Come posso aiutarla oggi?',
+                        ja: 'こんにちは！本日はどのようなご用件でしょうか？',
+                        no: 'Hei! Hvordan kan jeg hjelpe deg i dag?',
+                        pl: 'Dzień dobry! W czym mogę dzisiaj pomóc?',
+                        pt: 'Olá! Como posso ajudá-lo hoje?',
+                        ru: 'Здравствуйте! Чем я могу вам помочь сегодня?'
+                    };
+                    const lang = state.selectedLang;
+                    speakText(samples[lang.id] || samples.en, lang.speechCode);
+
+                    state.voiceMode = prevMode;
+                    state.preferredVoiceURI = prevURI;
+                    state.speechPitch = prevPitch;
+                    state.speechRate = prevRate;
+                });
+            }
+
+            if (dom.btnSaveSettings) {
+                dom.btnSaveSettings.addEventListener('click', () => {
+                    state.autoSpeak = dom.chkAutoSpeak.checked;
+                    state.voiceMode = dom.selectVoiceMode.value;
+                    state.preferredVoiceURI = dom.selectLocalVoice.value;
+                    if (dom.selectVoicePitch) state.speechPitch = parseFloat(dom.selectVoicePitch.value);
+                    state.speechRate = parseFloat(dom.rangeSpeechRate.value);
+                    state.geminiApiKey = dom.inputApiKey.value.trim();
+
+                    localStorage.setItem('wortalk_autospeak', state.autoSpeak);
+                    localStorage.setItem('wortalk_voicemode', state.voiceMode);
+                    localStorage.setItem('wortalk_voice_uri', state.preferredVoiceURI);
+                    localStorage.setItem('wortalk_speech_pitch', state.speechPitch);
+                    localStorage.setItem('wortalk_speech_rate', state.speechRate);
+                    localStorage.setItem('wortalk_gemini_key', state.geminiApiKey);
+
+                    updateVoiceToggleUI();
+                    updateEngineBadge();
+                    dom.settingsModal.classList.add('hidden');
+                    triggerHaptic(20);
+                    showToast('Configuración guardada');
+                });
+            }
+        }
+
+        // 10. INICIALIZACIÓN AL CARGAR LA APP
+        function initApp() {
+            updateClientLanguageUI();
+            updateVoiceToggleUI();
+            updateEngineBadge();
+            bindUIEvents();
+            state.recognition = initSpeechRecognition();
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = populateLocalVoiceDropdown;
+                setTimeout(populateLocalVoiceDropdown, 500);
+                setTimeout(populateLocalVoiceDropdown, 1500);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
