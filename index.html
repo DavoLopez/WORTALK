@@ -130,11 +130,8 @@
 
     <!-- BARRA SELECTORA DE IDIOMAS: TU IDIOMA (BOTÓN 1) ⇄ IDIOMA CLIENTE (BOTÓN 2) -->
     <section class="bg-white border-b border-gray-200/70 px-3 py-2.5 shrink-0 z-10 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 max-w-xl mx-auto">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 max-w-xl mx-auto">
             <div class="min-w-0">
-                <label for="staffLangSelect" class="text-[10px] font-bold uppercase tracking-wider text-[#E30613] flex items-center gap-1 mb-1">
-                    <i class="ph-fill ph-microphone text-sm"></i><span>Tu idioma · Botón 1</span>
-                </label>
                 <div class="relative">
                     <select id="staffLangSelect" aria-label="Seleccionar tu idioma (botón 1)"
                         class="w-full appearance-none bg-red-50 hover:bg-red-100/70 text-gray-900 font-bold text-[13px] rounded-xl pl-2.5 pr-7 py-2 border border-red-200/80 focus:outline-none focus:border-[#E30613] focus:bg-white transition cursor-pointer"></select>
@@ -142,13 +139,10 @@
                 </div>
             </div>
             <button id="btnSwapLangs" type="button" title="Intercambiar idiomas" aria-label="Intercambiar idiomas"
-                class="mb-0.5 w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center shadow active:scale-90 transition">
+                class="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center shadow active:scale-90 transition">
                 <i class="ph-bold ph-arrows-left-right text-base pointer-events-none"></i>
             </button>
             <div class="min-w-0">
-                <label for="langSelectDropdown" class="text-[10px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1 mb-1">
-                    <i class="ph-fill ph-translate text-[#E30613] text-sm"></i><span>Idioma cliente · Botón 2</span>
-                </label>
                 <div class="relative">
                     <select id="langSelectDropdown" aria-label="Seleccionar idioma del cliente (botón 2)"
                         class="w-full appearance-none bg-gray-100 hover:bg-gray-200/70 text-gray-900 font-bold text-[13px] rounded-xl pl-2.5 pr-7 py-2 border border-gray-200/80 focus:outline-none focus:border-[#E30613] focus:bg-white transition cursor-pointer"></select>
