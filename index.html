@@ -103,7 +103,7 @@
                 <h1 class="text-lg font-extrabold tracking-tight leading-none text-gray-900">
                     WOR<span class="text-[#E30613]">TALK</span>
                 </h1>
-                <p class="text-[11px] font-medium text-gray-500 mt-0.5">Asistente de Mostrador PTT</p>
+                <p class="text-[11px] font-medium text-gray-500 mt-0.5">Asistente de Mostrador PTT · v21 dic 2026</p>
             </div>
         </div>
 
@@ -128,33 +128,32 @@
         </div>
     </header>
 
-    <!-- BARRA SELECTORA DE IDIOMA DEL CLIENTE (DESPLEGABLE RÁPIDO) -->
-    <section class="bg-white border-b border-gray-200/70 px-4 py-2.5 shrink-0 z-10 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-        <div class="flex items-center justify-between gap-3 max-w-xl mx-auto">
-            <label for="langSelectDropdown" class="text-xs font-bold uppercase tracking-wider text-gray-500 shrink-0 flex items-center gap-1.5">
-                <i class="ph-fill ph-translate text-[#E30613] text-base"></i>
-                <span>Idioma cliente</span>
-            </label>
-            <div class="relative flex-1 max-w-[240px]">
-                <select
-                    id="langSelectDropdown"
-                    aria-label="Seleccionar idioma del cliente"
-                    class="w-full appearance-none bg-gray-100 hover:bg-gray-200/70 text-gray-900 font-bold text-sm rounded-xl pl-3.5 pr-9 py-2 border border-gray-200/80 focus:outline-none focus:border-[#E30613] focus:bg-white transition cursor-pointer"
-                >
-                    <option value="de" selected>🇩🇪 Alemán (DE/CH)</option>
-                    <option value="ar">🇸🇦 Árabe</option>
-                    <option value="zh">🇨🇳 Chino (Mandarín)</option>
-                    <option value="fr">🇫🇷 Francés (FR/CH)</option>
-                    <option value="el">🇬🇷 Griego</option>
-                    <option value="en">🇬🇧 Inglés</option>
-                    <option value="it">🇮🇹 Italiano (IT/CH)</option>
-                    <option value="ja">🇯🇵 Japonés</option>
-                    <option value="no">🇳🇴 Noruego</option>
-                    <option value="pl">🇵🇱 Polaco</option>
-                    <option value="pt">🇵🇹 Portugués</option>
-                    <option value="ru">🇷🇺 Ruso</option>
-                </select>
-                <i class="ph-bold ph-caret-down text-gray-500 text-sm absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+    <!-- BARRA SELECTORA DE IDIOMAS: TU IDIOMA (BOTÓN 1) ⇄ IDIOMA CLIENTE (BOTÓN 2) -->
+    <section class="bg-white border-b border-gray-200/70 px-3 py-2.5 shrink-0 z-10 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 max-w-xl mx-auto">
+            <div class="min-w-0">
+                <label for="staffLangSelect" class="text-[10px] font-bold uppercase tracking-wider text-[#E30613] flex items-center gap-1 mb-1">
+                    <i class="ph-fill ph-microphone text-sm"></i><span>Tu idioma · Botón 1</span>
+                </label>
+                <div class="relative">
+                    <select id="staffLangSelect" aria-label="Seleccionar tu idioma (botón 1)"
+                        class="w-full appearance-none bg-red-50 hover:bg-red-100/70 text-gray-900 font-bold text-[13px] rounded-xl pl-2.5 pr-7 py-2 border border-red-200/80 focus:outline-none focus:border-[#E30613] focus:bg-white transition cursor-pointer"></select>
+                    <i class="ph-bold ph-caret-down text-gray-500 text-sm absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+            </div>
+            <button id="btnSwapLangs" type="button" title="Intercambiar idiomas" aria-label="Intercambiar idiomas"
+                class="mb-0.5 w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center shadow active:scale-90 transition">
+                <i class="ph-bold ph-arrows-left-right text-base pointer-events-none"></i>
+            </button>
+            <div class="min-w-0">
+                <label for="langSelectDropdown" class="text-[10px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1 mb-1">
+                    <i class="ph-fill ph-translate text-[#E30613] text-sm"></i><span>Idioma cliente · Botón 2</span>
+                </label>
+                <div class="relative">
+                    <select id="langSelectDropdown" aria-label="Seleccionar idioma del cliente (botón 2)"
+                        class="w-full appearance-none bg-gray-100 hover:bg-gray-200/70 text-gray-900 font-bold text-[13px] rounded-xl pl-2.5 pr-7 py-2 border border-gray-200/80 focus:outline-none focus:border-[#E30613] focus:bg-white transition cursor-pointer"></select>
+                    <i class="ph-bold ph-caret-down text-gray-500 text-sm absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
             </div>
         </div>
     </section>
@@ -177,7 +176,7 @@
             </div>
             <h2 class="text-base font-bold text-gray-800 mb-1">Comunicación instantánea en tienda</h2>
             <p class="text-xs text-gray-500 max-w-xs leading-relaxed">
-                Selecciona arriba el idioma del cliente. Mantén pulsado <strong class="text-[#E30613]">TÚ (ES)</strong> para hablarle, o pasa el botón <strong class="text-gray-800">CLIENTE</strong> para escucharle.
+                Elige arriba tu idioma y el del cliente. Mantén pulsado <strong class="text-[#E30613]">TÚ</strong> para hablarle en tu idioma, o pasa el botón <strong class="text-gray-800">CLIENTE</strong> para escucharle en el suyo.
             </p>
         </div>
     </main>
@@ -191,7 +190,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-3 max-w-xl mx-auto">
-            <!-- BOTÓN PTT 1: VENDEDOR (ESPAÑOL) -->
+            <!-- BOTÓN PTT 1: VENDEDOR (IDIOMA ELEGIBLE) -->
             <button
                 id="btnPttStaff"
                 type="button"
@@ -201,8 +200,8 @@
                 <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center mb-0.5 pointer-events-none">
                     <i class="ph-fill ph-microphone text-2xl"></i>
                 </div>
-                <span class="text-sm font-extrabold tracking-wide pointer-events-none">TÚ · ESPAÑOL</span>
-                <span class="text-[10px] font-medium text-red-100 pointer-events-none">Mantén para hablar</span>
+                <span id="staffBtnTitle" class="text-sm font-extrabold tracking-wide pointer-events-none">TÚ · ES</span>
+                <span id="staffBtnSub" class="text-[10px] font-medium text-red-100 pointer-events-none">Hablar en Español</span>
             </button>
 
             <!-- BOTÓN PTT 2: CLIENTE (IDIOMA SELECCIONADO) -->
@@ -336,7 +335,8 @@
          * Arquitectura client-side PTT (Push-to-Talk) con pre-traducción en vivo de baja latencia.
          */
 
-        // 1. CATÁLOGO DE IDIOMAS DE LA TIENDA (ORDEN ALFABÉTICO)
+        // 1. CATÁLOGO DE IDIOMAS (ESPAÑOL + IDIOMAS DE LA TIENDA)
+        const SPANISH_LANGUAGE = { id: 'es', name: 'Español', short: 'ES', flag: '🇪🇸', speechCode: 'es-ES', transCode: 'es', dir: 'ltr' };
         const STORE_LANGUAGES = [
             { id: 'de', name: 'Alemán (DE/CH)', short: 'DE', flag: '🇩🇪', speechCode: 'de-DE', transCode: 'de', dir: 'ltr' },
             { id: 'ar', name: 'Árabe', short: 'AR', flag: '🇸🇦', speechCode: 'ar-SA', transCode: 'ar', dir: 'rtl' },
@@ -351,10 +351,13 @@
             { id: 'pt', name: 'Portugués', short: 'PT', flag: '🇵🇹', speechCode: 'pt-PT', transCode: 'pt', dir: 'ltr' },
             { id: 'ru', name: 'Ruso', short: 'RU', flag: '🇷🇺', speechCode: 'ru-RU', transCode: 'ru', dir: 'ltr' }
         ];
+        const ALL_LANGUAGES = [SPANISH_LANGUAGE, ...STORE_LANGUAGES];
+        const findLanguage = (id, fallback) => ALL_LANGUAGES.find(l => l.id === id) || fallback;
 
         // 2. ESTADO DE LA APLICACIÓN
         const state = {
-            selectedLang: STORE_LANGUAGES[0],
+            staffLang: findLanguage(localStorage.getItem('wortalk_staff_lang'), SPANISH_LANGUAGE),
+            selectedLang: findLanguage(localStorage.getItem('wortalk_client_lang'), STORE_LANGUAGES[0]),
             isRecording: false,
             activeSpeaker: null, // 'staff' | 'client'
             finalTranscript: '',
@@ -377,7 +380,11 @@
 
         // 3. REFERENCIAS AL DOM
         const dom = {
+            staffLangSelect: document.getElementById('staffLangSelect'),
             langSelectDropdown: document.getElementById('langSelectDropdown'),
+            btnSwapLangs: document.getElementById('btnSwapLangs'),
+            staffBtnTitle: document.getElementById('staffBtnTitle'),
+            staffBtnSub: document.getElementById('staffBtnSub'),
             clientBtnTitle: document.getElementById('clientBtnTitle'),
             clientBtnSub: document.getElementById('clientBtnSub'),
             btnPttStaff: document.getElementById('btnPttStaff'),
@@ -458,17 +465,50 @@
             }
         }
 
+        function populateLanguageSelectors() {
+            const options = ALL_LANGUAGES.map(l =>
+                `<option value="${l.id}">${l.flag} ${l.name}</option>`).join('');
+            if (dom.staffLangSelect) dom.staffLangSelect.innerHTML = options;
+            if (dom.langSelectDropdown) dom.langSelectDropdown.innerHTML = options;
+        }
+
+        function persistLanguages() {
+            localStorage.setItem('wortalk_staff_lang', state.staffLang.id);
+            localStorage.setItem('wortalk_client_lang', state.selectedLang.id);
+        }
+
         function updateClientLanguageUI() {
+            const staff = state.staffLang;
             const lang = state.selectedLang;
+            if (dom.staffBtnTitle) dom.staffBtnTitle.textContent = `TÚ · ${staff.short}`;
+            if (dom.staffBtnSub) dom.staffBtnSub.textContent = `Hablar en ${staff.name.split(' ')[0]}`;
             if (dom.clientBtnTitle) {
                 dom.clientBtnTitle.textContent = `CLIENTE · ${lang.short}`;
             }
             if (dom.clientBtnSub) {
                 dom.clientBtnSub.textContent = `Hablar en ${lang.name.split(' ')[0]}`;
             }
+            if (dom.staffLangSelect && dom.staffLangSelect.value !== staff.id) {
+                dom.staffLangSelect.value = staff.id;
+            }
             if (dom.langSelectDropdown && dom.langSelectDropdown.value !== lang.id) {
                 dom.langSelectDropdown.value = lang.id;
             }
+        }
+
+        // Cambiar un idioma; si coincide con el otro, se intercambian para no quedar iguales
+        function setLanguage(side, id) {
+            const found = findLanguage(id, null);
+            if (!found) return;
+            if (side === 'staff') {
+                if (found.id === state.selectedLang.id) state.selectedLang = state.staffLang;
+                state.staffLang = found;
+            } else {
+                if (found.id === state.staffLang.id) state.staffLang = state.selectedLang;
+                state.selectedLang = found;
+            }
+            persistLanguages();
+            updateClientLanguageUI();
         }
 
         // 5. MOTOR DE VOZ INSTANTÁNEO (DISPOSITIVO + ESTÁNDAR EN RED CON PERFIL MASCULINO/FEMENINO)
@@ -670,8 +710,8 @@
 
             const speaker = state.activeSpeaker;
             const langObj = state.selectedLang;
-            const sourceCode = speaker === 'staff' ? 'es' : langObj.transCode;
-            const targetCode = speaker === 'staff' ? langObj.transCode : 'es';
+            const sourceCode = speaker === 'staff' ? state.staffLang.transCode : langObj.transCode;
+            const targetCode = speaker === 'staff' ? langObj.transCode : state.staffLang.transCode;
             const cacheKey = `${sourceCode}|${targetCode}|${clean}`;
 
             if (cacheKey === state.preTransKey) return;
@@ -697,16 +737,16 @@
             dom.emptyState.classList.toggle('hidden', cards.length > 0);
         }
 
-        function addMessageBubble({ speaker, originalText, translatedText, targetLangObj }) {
+        function addMessageBubble({ speaker, originalText, translatedText, sourceLangObj, targetLangObj }) {
             if (!dom.chatContainer) return;
             if (dom.emptyState) dom.emptyState.classList.add('hidden');
 
             const isStaff = speaker === 'staff';
-            const speakLangCode = isStaff ? targetLangObj.speechCode : 'es-ES';
-            const textDir = isStaff ? targetLangObj.dir : 'ltr';
+            const speakLangCode = targetLangObj.speechCode;
+            const textDir = targetLangObj.dir;
             const badgeText = isStaff
-                ? `TÚ (ES) → ${targetLangObj.flag} ${targetLangObj.name.split(' ')[0].toUpperCase()}`
-                : `${targetLangObj.flag} ${targetLangObj.name.split(' ')[0].toUpperCase()} → TÚ (ES)`;
+                ? `TÚ ${sourceLangObj.flag} ${sourceLangObj.name.split(' ')[0].toUpperCase()} → ${targetLangObj.flag} ${targetLangObj.name.split(' ')[0].toUpperCase()}`
+                : `${sourceLangObj.flag} ${sourceLangObj.name.split(' ')[0].toUpperCase()} → TÚ ${targetLangObj.flag} ${targetLangObj.name.split(' ')[0].toUpperCase()}`;
 
             const card = document.createElement('article');
             card.className = `chat-card normal-card relative rounded-3xl p-4 shadow-sm border transition-all ${
@@ -862,14 +902,14 @@
             state.preTransResult = '';
             state.preTransPromise = null;
 
-            const langCode = speaker === 'staff' ? 'es-ES' : state.selectedLang.speechCode;
+            const langCode = speaker === 'staff' ? state.staffLang.speechCode : state.selectedLang.speechCode;
             state.recognition.lang = langCode;
 
             triggerHaptic(25);
 
             if (speaker === 'staff') {
                 dom.btnPttStaff.classList.add('ptt-active-red');
-                setStatus('Hablando tú en Español... suelta al terminar', 'bg-[#E30613]');
+                setStatus(`Hablando tú en ${state.staffLang.name}... suelta al terminar`, 'bg-[#E30613]');
             } else {
                 dom.btnPttClient.classList.add('ptt-active-client');
                 setStatus(`Escuchando cliente (${state.selectedLang.name})... suelta al terminar`, 'bg-amber-400');
@@ -895,6 +935,7 @@
 
             const speaker = state.activeSpeaker;
             const currentLangObj = state.selectedLang;
+            const currentStaffLangObj = state.staffLang;
 
             dom.btnPttStaff.classList.remove('ptt-active-red');
             dom.btnPttClient.classList.remove('ptt-active-client');
@@ -921,9 +962,11 @@
                     return;
                 }
 
-                const sourceCode = speaker === 'staff' ? 'es' : currentLangObj.transCode;
-                const targetCode = speaker === 'staff' ? currentLangObj.transCode : 'es';
-                const speakLang = speaker === 'staff' ? currentLangObj.speechCode : 'es-ES';
+                const sourceLangObj = speaker === 'staff' ? currentStaffLangObj : currentLangObj;
+                const targetLangObj = speaker === 'staff' ? currentLangObj : currentStaffLangObj;
+                const sourceCode = sourceLangObj.transCode;
+                const targetCode = targetLangObj.transCode;
+                const speakLang = targetLangObj.speechCode;
                 const expectedKey = `${sourceCode}|${targetCode}|${spokenText}`;
 
                 let translated = '';
@@ -937,14 +980,17 @@
                 }
 
                 if (!translated) {
-                    translated = await translateText(spokenText, sourceCode, targetCode);
+                    translated = sourceCode === targetCode
+                        ? spokenText
+                        : await translateText(spokenText, sourceCode, targetCode);
                 }
 
                 addMessageBubble({
                     speaker,
                     originalText: spokenText,
                     translatedText: translated,
-                    targetLangObj: currentLangObj
+                    sourceLangObj,
+                    targetLangObj
                 });
 
                 setStatus('Listo. Mantén pulsado un botón para hablar.', 'bg-emerald-400');
@@ -979,15 +1025,31 @@
 
         // 9. EVENTOS DE CONTROLES Y AJUSTES
         function bindUIEvents() {
+            if (dom.staffLangSelect) {
+                dom.staffLangSelect.addEventListener('change', (e) => {
+                    setLanguage('staff', e.target.value);
+                    triggerHaptic(15);
+                    showToast(`Tu idioma: ${state.staffLang.flag} ${state.staffLang.name}`);
+                });
+            }
+
             if (dom.langSelectDropdown) {
                 dom.langSelectDropdown.addEventListener('change', (e) => {
-                    const found = STORE_LANGUAGES.find(l => l.id === e.target.value);
-                    if (found) {
-                        state.selectedLang = found;
-                        updateClientLanguageUI();
-                        triggerHaptic(15);
-                        showToast(`Idioma cliente: ${found.flag} ${found.name}`);
-                    }
+                    setLanguage('client', e.target.value);
+                    triggerHaptic(15);
+                    showToast(`Idioma cliente: ${state.selectedLang.flag} ${state.selectedLang.name}`);
+                });
+            }
+
+            if (dom.btnSwapLangs) {
+                dom.btnSwapLangs.addEventListener('click', () => {
+                    const previousStaff = state.staffLang;
+                    state.staffLang = state.selectedLang;
+                    state.selectedLang = previousStaff;
+                    persistLanguages();
+                    updateClientLanguageUI();
+                    triggerHaptic(20);
+                    showToast(`${state.staffLang.flag} ${state.staffLang.name} ⇄ ${state.selectedLang.flag} ${state.selectedLang.name}`);
                 });
             }
 
@@ -998,6 +1060,8 @@
                 dom.btnTestAudio.addEventListener('click', () => {
                     triggerHaptic(15);
                     const samples = {
+                        es: 'Hola, bienvenido a Worten. ¿En qué puedo ayudarle?',
+                        es: 'Hola, bienvenido a Worten. ¿En qué puedo ayudarle?',
                         de: 'Hallo, willkommen bei Worten. Wie kann ich Ihnen helfen?',
                         ar: 'مرحباً، أهلاً بكم في وورتن. كيف يمكنني مساعدتك؟',
                         zh: '您好，欢迎光临。请问有什么可以帮您？',
@@ -1143,6 +1207,7 @@
 
         // 10. INICIALIZACIÓN AL CARGAR LA APP
         function initApp() {
+            populateLanguageSelectors();
             updateClientLanguageUI();
             updateVoiceToggleUI();
             updateEngineBadge();
